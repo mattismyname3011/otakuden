@@ -4,42 +4,6 @@ package views
 
 // The structs below are the data each page needs. Handlers fill them in.
 
-type Category struct {
-	Name string
-	Slug string
-}
-
-type PostCard struct {
-	Title    string
-	Slug     string
-	Summary  string
-	CoverURL string
-	Category string
-	Date     string
-	ReadMin  int
-}
-
-type HomePage struct {
-	Latest     []PostCard
-	Subscribed bool
-}
-
-type PostsPage struct {
-	Posts      []PostCard
-	Categories []Category
-	ActiveCat  string
-	Query      string
-	Page       int
-	TotalPages int
-}
-
-type PostPage struct {
-	PostCard
-	BodyHTML string
-	Score    *int16
-	Related  []PostCard
-}
-
 // ----- Admin -----
 
 type AdminPostRow struct {

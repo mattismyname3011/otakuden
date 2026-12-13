@@ -57,13 +57,3 @@ func followHref(ctx context.Context) string {
 // CSSVersion is added to the stylesheet link (app.css?v=…) so browsers load
 // the new file as soon as it changes, instead of a cached copy. Set at startup.
 var CSSVersion = "1"
-
-// ThemeCSS is the small stylesheet with the colours chosen in Settings. It is
-// a separate file because the site's security policy blocks inline styles.
-// The colour is checked to be #rrggbb when saved.
-func ThemeCSS(s Site) string {
-	if s.HeroTextColor == "" {
-		return ""
-	}
-	return ".welcome-card{color:" + s.HeroTextColor + "}\n"
-}

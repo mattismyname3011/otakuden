@@ -370,6 +370,39 @@ func (q *Queries) ListRelatedPosts(ctx context.Context, arg ListRelatedPostsPara
 	return items, nil
 }
 
+const listSitemapPosts = `-- name: ListSitemapPosts :many
+SELECT slug, updated_at, published_at
+FROM posts
+WHERE status = 'published' AND published_at <= now()
+ORDER BY published_at DESC
+`
+
+type ListSitemapPostsRow struct {
+	Slug        string
+	UpdatedAt   time.Time
+	PublishedAt *time.Time
+}
+
+func (q *Queries) ListSitemapPosts(ctx context.Context) ([]ListSitemapPostsRow, error) {
+	rows, err := q.db.Query(ctx, listSitemapPosts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSitemapPostsRow
+	for rows.Next() {
+		var i ListSitemapPostsRow
+		if err := rows.Scan(&i.Slug, &i.UpdatedAt, &i.PublishedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const postCounts = `-- name: PostCounts :one
 SELECT
     count(*) FILTER (WHERE status = 'published' AND published_at <= now()) AS published,
@@ -397,6 +430,18 @@ SELECT id FROM posts WHERE slug = $1
 
 func (q *Queries) PostIDBySlug(ctx context.Context, slug string) (int64, error) {
 	row := q.db.QueryRow(ctx, postIDBySlug, slug)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const postIDBySlugPublished = `-- name: PostIDBySlugPublished :one
+SELECT id FROM posts
+WHERE slug = $1 AND status = 'published' AND published_at <= now()
+`
+
+func (q *Queries) PostIDBySlugPublished(ctx context.Context, slug string) (int64, error) {
+	row := q.db.QueryRow(ctx, postIDBySlugPublished, slug)
 	var id int64
 	err := row.Scan(&id)
 	return id, err

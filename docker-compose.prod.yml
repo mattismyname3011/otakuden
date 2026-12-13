@@ -1,31 +1,21 @@
-# Extra settings for the live server: adds Caddy in front of the app,
-# which gets a free HTTPS certificate for your domain automatically.
+# Extra settings for the live server: Caddy answers on ports 80/443 for your
+# domain and gets a free HTTPS certificate automatically.
 #
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 #
-# Before running: point your domain's DNS (A record) at the server's IP,
-# and put your domain in the Caddyfile.
+# Before running: point your domain's DNS (A record) at the server's IP, and
+# set SITE_ADDRESS and SITE_URL in your .env file, for example:
+#   SITE_ADDRESS=myotakuden.com, www.myotakuden.com
+#   SITE_URL=https://myotakuden.com
 
 services:
   app:
-    ports: !reset []          # the app is no longer reachable directly, only through Caddy
     environment:
       SECURE_COOKIES: "true"  # cookies only over HTTPS
-      TRUST_PROXY: "true"     # read the visitor's real IP from Caddy
 
   caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    depends_on:
-      - app
-    ports:
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?Set SITE_ADDRESS in your .env file, e.g. myotakuden.com, www.myotakuden.com}
+    ports: !override
       - "80:80"
       - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-
-volumes:
-  caddy_data:
-  caddy_config:

@@ -4,3 +4,4 @@ uploads
 *.md
 docker-compose*.yml
 Caddyfile
+frontend

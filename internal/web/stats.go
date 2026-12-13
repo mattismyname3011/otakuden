@@ -21,7 +21,10 @@ import (
 // the IP address, browser and today's date mixed with SECRET_KEY. The same
 // person counts as one visitor per day, but the IP itself is never stored.
 
-func (a *App) track(r *http.Request, postID *int64) {
+// track records a page view. path is the page that was viewed, source where
+// the visitor came from (see trafficSource). The visitor's IP and browser come
+// from r, which is the visitor's own request (the page-view beacon).
+func (a *App) track(r *http.Request, path, source string, postID *int64) {
 	ua := r.UserAgent()
 	if isBot(ua) || a.Sessions.GetInt64(r.Context(), sessionAdminKey) != 0 {
 		return // don't count bots, or yourself while logged in
@@ -30,13 +33,13 @@ func (a *App) track(r *http.Request, postID *int64) {
 	sum := sha256.Sum256([]byte(a.Cfg.SecretKey + "|" + day + "|" + a.clientIP(r) + "|" + ua))
 
 	v := db.InsertPageViewParams{
-		Path:        r.URL.Path,
+		Path:        path,
 		PostID:      postID,
 		VisitorHash: hex.EncodeToString(sum[:8]),
-		Source:      trafficSource(r),
+		Source:      source,
 		Device:      deviceType(ua),
 	}
-	// Save in the background so the page isn't slowed down.
+	// Save in the background so the response isn't slowed down.
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
@@ -80,12 +83,13 @@ var knownSources = []struct{ match, name string }{
 
 // trafficSource works out where a visitor came from. Links with ?ref=tiktok
 // (or utm_source) win; otherwise the Referer header is used.
-func trafficSource(r *http.Request) string {
-	q := r.URL.Query()
-	if ref := firstNonEmpty(q.Get("ref"), q.Get("utm_source")); ref != "" {
-		return nameSource(strings.ToLower(ref), ref)
+// trafficSource names where a visitor came from: a ?ref= or ?utm_source= in
+// the page address wins, then the referring site. host is this site's own
+// host, so clicks between pages count as "Internal".
+func trafficSource(q url.Values, ref, host string) string {
+	if r := firstNonEmpty(q.Get("ref"), q.Get("utm_source")); r != "" {
+		return nameSource(strings.ToLower(r), r)
 	}
-	ref := r.Referer()
 	if ref == "" {
 		return "Direct"
 	}
@@ -93,11 +97,11 @@ func trafficSource(r *http.Request) string {
 	if err != nil || u.Host == "" {
 		return "Direct"
 	}
-	if u.Host == r.Host {
+	if u.Host == host {
 		return "Internal"
 	}
-	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
-	return nameSource(host, host)
+	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	return nameSource(h, h)
 }
 
 func nameSource(s, fallback string) string {

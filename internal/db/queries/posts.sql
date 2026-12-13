@@ -81,3 +81,13 @@ SELECT
     count(*) FILTER (WHERE status = 'published' AND published_at > now())  AS scheduled,
     count(*) FILTER (WHERE status = 'draft')                               AS drafts
 FROM posts;
+
+-- name: ListSitemapPosts :many
+SELECT slug, updated_at, published_at
+FROM posts
+WHERE status = 'published' AND published_at <= now()
+ORDER BY published_at DESC;
+
+-- name: PostIDBySlugPublished :one
+SELECT id FROM posts
+WHERE slug = $1 AND status = 'published' AND published_at <= now();

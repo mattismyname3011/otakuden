@@ -608,11 +608,3 @@ func validEmail(s string) bool {
 func formText(r *http.Request, field string) string {
 	return strings.TrimSpace(strings.ToValidUTF8(r.PostFormValue(field), ""))
 }
-
-// themeCSS serves the colours chosen in Settings. The link to it includes the
-// colour, so a new colour is a new address and is never stale in a cache.
-func (a *App) themeCSS(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/css; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	w.Write([]byte(views.ThemeCSS(a.siteInfo(r.Context()))))
-}

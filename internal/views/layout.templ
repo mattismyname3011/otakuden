@@ -14,9 +14,6 @@ templ head(title string, description string) {
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;700&display=swap"/>
 	<link rel="icon" href="/static/favicon.svg" type="image/svg+xml"/>
 	<link rel="stylesheet" href={ "/static/css/app.css?v=" + CSSVersion }/>
-	if c := siteOf(ctx).HeroTextColor; c != "" {
-		<link rel="stylesheet" href={ "/theme.css?c=" + c[1:] }/>
-	}
 	<script src="/static/js/htmx.min.js" defer></script>
 }
 
@@ -78,29 +75,4 @@ templ navLink(href string, label string, active bool) {
 			aria-current="page"
 		}
 	>{ label }</a>
-}
-
-// postThumb shows the cover image, or a tinted box when there is none.
-templ postThumb(p PostCard, ratio string) {
-	if p.CoverURL != "" {
-		<img src={ p.CoverURL } alt="" loading="lazy" class={ "w-full rounded-[18px] border border-line object-cover", ratio }/>
-	} else {
-		<div class={ "flex w-full items-end rounded-[18px] border border-line bg-card p-4", ratio }>
-			<span class="font-display text-[15px] text-faint">{ p.Category }</span>
-		</div>
-	}
-}
-
-templ postCard(p PostCard) {
-	<a href={ templ.URL("/posts/" + p.Slug) } class="group flex flex-col gap-3 text-paper no-underline">
-		@postThumb(p, "aspect-[4/3]")
-		if p.Category != "" {
-			<span class="text-[13px] font-bold uppercase tracking-[0.08em] text-sun">{ p.Category }</span>
-		}
-		<span class="text-[21px] font-bold leading-snug group-hover:text-accent2">{ p.Title }</span>
-		if p.Summary != "" {
-			<span class="text-base leading-normal text-muted">{ p.Summary }</span>
-		}
-		<span class="text-sm text-faint">{ p.Date } · { p.ReadMin } min read</span>
-	</a>
 }

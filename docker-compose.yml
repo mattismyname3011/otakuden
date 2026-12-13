@@ -1,7 +1,10 @@
-# Runs the website and its database.
+# Runs the website: Caddy in front, the Next.js public site, the Go backend
+# (admin + API) and the database.
 #   docker compose up -d --build     start (and rebuild after code changes)
-#   docker compose logs -f app       watch the app's log
+#   docker compose logs -f app web   watch the logs
 #   docker compose down              stop (your data is kept)
+#
+# Open http://localhost:8080 for the site and http://localhost:8080/admin for the admin.
 
 services:
   db:
@@ -19,6 +22,7 @@ services:
       timeout: 5s
       retries: 10
 
+  # Go: admin area and the JSON API. Only reachable through Caddy.
   app:
     build: .
     restart: unless-stopped
@@ -28,11 +32,35 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://otakuden:${POSTGRES_PASSWORD}@db:5432/otakuden?sslmode=disable
-    ports:
-      - "8080:8080"
+      TRUST_PROXY: "true" # read the visitor's real IP from Caddy
     volumes:
       - uploads:/app/uploads
 
+  # Next.js: the public pages (React + Tailwind), rendered on the server.
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      API_URL: http://app:8080                               # Go, inside Docker
+      SITE_URL: ${SITE_URL:-http://localhost:8080}           # public address, for SEO links
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+      - web
+    ports:
+      - "8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
 volumes:
-  pgdata:   # the database
-  uploads:  # cover images
+  pgdata:       # the database
+  uploads:      # cover images and home page card pictures
+  caddy_data:   # HTTPS certificates
+  caddy_config:

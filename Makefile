@@ -2,7 +2,7 @@
 
 TAILWIND ?= tailwindcss
 
-.PHONY: up down logs seed seed-reset generate css run tools
+.PHONY: up down logs seed seed-reset generate css run web tools
 
 ## Docker -----------------------------------------------------------
 
@@ -12,8 +12,8 @@ up:        ## build and start the site + database
 down:      ## stop everything (data is kept)
 	docker compose down
 
-logs:      ## watch the app's log
-	docker compose logs -f app
+logs:      ## watch the Go and Next.js logs
+	docker compose logs -f app web
 
 seed:      ## add sample posts, subscribers and statistics (development only!)
 	docker compose exec app /app/seed
@@ -33,5 +33,8 @@ generate:  ## after editing .templ or .sql files
 css:       ## rebuild the CSS (needs the Tailwind standalone tool on your PATH)
 	$(TAILWIND) -i web/styles/input.css -o web/static/css/app.css --minify
 
-run: generate css  ## run the app on http://localhost:8080 (reads .env)
+run: generate css  ## run the Go backend on http://localhost:8080 (reads .env); admin at /admin
 	set -a; . ./.env; set +a; go run ./cmd/server
+
+web:       ## run the Next.js public site on http://localhost:3000 (needs `make run` too)
+	cd frontend && npm install && npm run dev

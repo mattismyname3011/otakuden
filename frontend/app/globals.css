@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* My Otaku Den colours and fonts — change them here and the whole site follows.
+   The Go admin pages have the same list in web/styles/input.css. */
+@theme {
+  --color-ink: #0F0E14;     /* page background */
+  --color-panel: #16141D;   /* alternate section background */
+  --color-card: #1C1A24;    /* cards */
+  --color-line: #2A2833;    /* borders */
+  --color-line2: #3A3745;   /* stronger borders */
+  --color-paper: #F4F1EA;   /* main text */
+  --color-muted: #C9C5D6;   /* secondary text */
+  --color-faint: #8D889C;   /* small labels */
+  --color-accent: #FF4F8B;  /* pink accent */
+  --color-accent2: #FF85AE; /* pink hover */
+  --color-sun: #FFD84D;     /* yellow highlight */
+  --color-good: #7BE0A6;    /* green status */
+
+  --font-display: "Dela Gothic One", sans-serif;
+  --font-sans: "Space Grotesk", system-ui, sans-serif;
+}
+
+/* Styling for the text of a post, written in Markdown. */
+@layer components {
+  .post-body { @apply flex flex-col gap-5 text-lg leading-[1.7] text-[#DAD6E4]; }
+  .post-body h2 { @apply mt-4 text-[26px] font-bold leading-snug text-paper; }
+  .post-body h3 { @apply mt-2 text-xl font-bold text-paper; }
+  .post-body a { @apply text-accent underline underline-offset-4 hover:text-accent2; }
+  .post-body blockquote { @apply rounded-2xl bg-card px-6 py-5 text-[22px] font-medium leading-normal text-paper; }
+  .post-body ul { @apply list-disc pl-6; }
+  .post-body ol { @apply list-decimal pl-6; }
+  .post-body img { @apply rounded-2xl; }
+  .post-body code { @apply rounded bg-card px-1.5 py-0.5 text-base; }
+  .post-body pre { @apply overflow-x-auto rounded-2xl bg-card p-5 text-base; }
+  .post-body hr { @apply border-line; }
+  .post-body table { @apply w-full border-collapse text-base; }
+  .post-body th, .post-body td { @apply border-b border-line px-2 py-2 text-left; }
+}
+
+html { scroll-behavior: smooth; }

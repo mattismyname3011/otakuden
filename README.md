@@ -3,8 +3,13 @@
 The website for My Otaku Den: a blog with posts, a newsletter sign-up, an admin
 area and built-in visitor statistics.
 
-**Stack:** Go · templ (HTML pages in Go) · htmx (live updates without page reloads) ·
-Tailwind CSS · PostgreSQL · Docker
+**Stack:** public site in Next.js (React + Tailwind CSS, rendered on the server for
+SEO) · admin area and JSON API in Go (templ + htmx) · PostgreSQL · Caddy · Docker
+
+```
+Browser ─► Caddy ─┬─ /admin, /api, /uploads, /static, /subscribe ─► Go (app)
+                  └─ every other page ────────────────────────────► Next.js (web) ─► Go /api
+```
 
 **Contents**
 
@@ -203,7 +208,7 @@ The preview under the editor updates as you type.
 - Deleting a category **keeps its posts**; they just have no category afterwards.
 
 > The six boxes in "What we post" on the home page are fixed text in
-> `internal/views/home.templ`. They don't change when you edit categories.
+> `frontend/app/page.tsx`. They don't change when you edit categories.
 
 ### Social links
 
@@ -215,6 +220,8 @@ The preview under the editor updates as you type.
 
 - **Site texts:** home page headline and introduction, footer text and contact email.
   Leave the contact email empty to hide it. Changes are live immediately.
+- **Home page cards:** a picture for each of the two tilted cards next to the headline,
+  and the colour of the welcome text. Remove a picture to show the built-in design.
 - **Your account:** change your login email and/or password. Your current password is
   always needed. After too many wrong attempts you have to wait 15 minutes.
 
@@ -227,6 +234,8 @@ The app counts visits itself, so no Google Analytics is needed.
 - Each visitor gets an anonymous **daily** ID: a scrambled mix of IP, browser, date and
   `SECRET_KEY`. **No IP addresses are stored.**
 - Bots, and your own visits while logged in, are not counted.
+- Each page sends a small "page view" message to `/api/track` from the browser, so
+  visitors with JavaScript turned off aren't counted.
 - "Live" shows visitors from the last 5 minutes.
 
 **Tip:** add `?ref=` to the links in your bios so you can see which platform sends
@@ -246,21 +255,32 @@ internal/
     migrations/           database tables, run automatically at startup
     queries/              the SQL queries: edit these…
     *.go                  …and sqlc turns them into Go code here (don't edit by hand)
-  views/                  the pages (.templ files), turned into *_templ.go
+  views/                  the admin pages (.templ files), turned into *_templ.go
   web/                    handlers: what happens when someone opens a page
-    public.go             home, posts, single post, newsletter sign-up
+    api.go                JSON API for the public site, newsletter sign-up
     admin.go              dashboard, write/edit/delete posts, subscribers
     site.go               categories, social links, settings
     auth.go               admin login
     stats.go              visitor tracking + statistics page
 web/
-  styles/input.css        colours, fonts and post text styling
-  static/                 built CSS, htmx, favicon
+  styles/input.css        admin colours and fonts
+  static/                 built admin CSS, htmx, favicon
+frontend/                 the public site (Next.js, React, Tailwind)
+  app/                    one folder per page: page.tsx is the page
+    layout.tsx            header, footer and SEO defaults for every page
+    page.tsx              home
+    posts/page.tsx        all posts, with filters and search
+    posts/[slug]/page.tsx one post
+    sitemap.ts, robots.ts for search engines
+    globals.css           colours, fonts and post text styling
+  components/             pieces used on several pages
+  lib/api.ts              reads data from the Go API
+  Dockerfile              how the web image is built
 .env.example              template for your .env
-Dockerfile                how the app image is built
-docker-compose.yml        app + database
-docker-compose.prod.yml   adds Caddy (HTTPS) for the live server
-Caddyfile                 your domain, for the live server
+Dockerfile                how the Go app image is built
+docker-compose.yml        Caddy + web + app + database
+docker-compose.prod.yml   HTTPS on ports 80/443 for the live server
+Caddyfile                 which requests go to Go and which to Next.js
 Makefile                  shortcuts (make up, make seed, …)
 ```
 
@@ -271,22 +291,28 @@ Makefile                  shortcuts (make up, make seed, …)
 | `/` | Home |
 | `/posts` | All posts, with category filters and search |
 | `/posts/your-post` | One post |
+| `/sitemap.xml`, `/robots.txt` | For search engines |
+
+Every public page has its own title, description, canonical address and social
+preview tags (the picture and title shown when a link is shared). Post pages also
+include structured data, so Google can show the date and image in search results.
 
 ---
 
 ## 8. Changing the code
 
 After any code change, rebuild with `docker compose up -d --build`. The Docker build
-turns `.templ` files into Go and builds the CSS by itself.
+turns `.templ` files into Go, builds the CSS and builds the Next.js site by itself.
 
 ### What to edit
 
 | To change… | Edit |
 |---|---|
-| Home page texts other than headline/intro (e.g. "What we post") | `internal/views/home.templ` |
-| Header and footer layout | `internal/views/layout.templ` |
+| Home page texts other than headline/intro (e.g. "What we post") | `frontend/app/page.tsx` |
+| Public header and footer | `frontend/components/SiteHeader.tsx`, `SiteFooter.tsx` |
+| Home page cards | `frontend/components/HeroCards.tsx` |
 | Admin sidebar | `internal/views/admin_layout.templ` |
-| Colours and fonts | `web/styles/input.css` (the `@theme` block) |
+| Colours and fonts | `frontend/app/globals.css` (public site) and `web/styles/input.css` (admin), the `@theme` block in each |
 | Database queries | `internal/db/queries/*.sql`, then run sqlc (below) |
 
 ### Generated code
@@ -330,6 +356,7 @@ code knows about the change.
 This is faster for lots of small changes. You need:
 
 - [Go 1.26+](https://go.dev/dl/)
+- [Node.js 24+](https://nodejs.org/) for the public site
 - the [Tailwind standalone tool](https://github.com/tailwindlabs/tailwindcss/releases), saved as `tailwindcss` on your PATH
 - PostgreSQL: either your own, or the `db` container with its port opened
 
@@ -350,12 +377,16 @@ DATABASE_URL=postgres://otakuden:YOUR_POSTGRES_PASSWORD@localhost:5432/otakuden?
 UPLOAD_DIR=./uploads
 ```
 
-Run it:
+Run it, in two terminals:
 
 ```bash
 docker compose up -d db
-make run        # generates code, builds CSS, starts on http://localhost:8080
+make run        # Go: generates code, builds CSS, starts on http://localhost:8080 (admin at /admin)
+make web        # Next.js: the public site on http://localhost:3000, reloads as you edit
 ```
+
+Open the public site at http://localhost:3000. It reads its data from Go on port 8080
+(change with `API_URL`).
 
 Without `make` (e.g. Windows):
 
@@ -365,7 +396,8 @@ tailwindcss -i web/styles/input.css -o web/static/css/app.css --minify
 go run ./cmd/server     # needs the .env values set as environment variables
 ```
 
-> Stop the `app` container first (`docker compose stop app`), because both use port 8080.
+> Stop the Docker site first (`docker compose stop caddy app web`), because Caddy also
+> uses port 8080.
 
 ---
 
@@ -374,9 +406,18 @@ go run ./cmd/server     # needs the .env values set as environment variables
 1. Rent a small Linux server (VPS) and install Docker on it.
 2. Point your domain's DNS **A record** (for both `myotakuden.com` and `www`) at the
    server's IP address.
-3. Put your real domain in `Caddyfile`.
-4. Copy the project to the server (without your local `.env`).
-5. On the server, create a **new** `.env` with **new** passwords and secrets (section 2.2).
+3. Copy the project to the server (without your local `.env`).
+4. On the server, create a **new** `.env` with **new** passwords and secrets (section 2.2),
+   plus your domain:
+
+   ```
+   SITE_ADDRESS=myotakuden.com, www.myotakuden.com
+   SITE_URL=https://myotakuden.com
+   ```
+
+   `SITE_ADDRESS` is what Caddy answers to; `SITE_URL` is the address used in SEO
+   tags and the sitemap.
+5. Submit `https://myotakuden.com/sitemap.xml` in Google Search Console.
 6. Start everything:
 
    ```bash
@@ -386,8 +427,7 @@ go run ./cmd/server     # needs the .env values set as environment variables
 Caddy gets a free HTTPS certificate automatically. The production file also:
 
 - turns on secure cookies (`SECURE_COOKIES`),
-- reads real visitor IPs through Caddy (`TRUST_PROXY`),
-- closes port 8080, so the site is only reachable through Caddy on 80/443.
+- moves Caddy from port 8080 to ports 80 and 443.
 
 It needs Docker Compose 2.24 or newer. Only ports 80 and 443 (and SSH) need to be open
 in the server's firewall.
@@ -435,9 +475,9 @@ docker compose cp app:/app/uploads ./uploads-backup
 ## 12. Troubleshooting
 
 **The site doesn't open at localhost:8080**
-Run `docker compose ps` and `docker compose logs app`. If port 8080 is already used by
-another program, change `"8080:8080"` in `docker-compose.yml` to e.g. `"8081:8080"` and
-open http://localhost:8081.
+Run `docker compose ps` and `docker compose logs app web caddy`. If port 8080 is already
+used by another program, change `"8080:80"` under `caddy` in `docker-compose.yml` to e.g.
+`"8081:80"`, set `SITE_URL=http://localhost:8081` in `.env`, and open http://localhost:8081.
 
 **"POSTGRES_PASSWORD" / "SECRET_KEY must be at least 32 characters" errors**
 A value in `.env` is missing or too short. Fix it and run `docker compose up -d`.
@@ -473,7 +513,7 @@ MSYS_NO_PATHCONV=1 docker compose exec app /app/seed
 
 **A code change doesn't show up**
 Rebuild: `docker compose up -d --build`. If you changed `.sql` files, run sqlc first
-(section 8).
+(section 8). If styles look old, press Ctrl+F5 to skip the browser's cache.
 
 **Remove the sample data but keep everything else**
 
@@ -497,4 +537,5 @@ subscribers, images and settings.
 - **Image storage:** covers are saved in a Docker volume on the server. For a bigger
   site, move them to Cloudflare R2.
 - **Countries in statistics:** needs a GeoIP database (e.g. MaxMind GeoLite2).
-- **About and Contact pages:** copy `post.templ` as a starting point.
+- **About and Contact pages:** add `frontend/app/about/page.tsx`, using
+  `frontend/app/not-found.tsx` as a simple starting point.

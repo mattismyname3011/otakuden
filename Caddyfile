@@ -1,5 +1,18 @@
-# Replace with your real domain. Caddy gets the HTTPS certificate by itself.
-myotakuden.com, www.myotakuden.com {
+# Caddy sits in front of everything and sends each request to the right place:
+#   Go (app)       admin area, JSON API, uploaded images, admin styles
+#   Next.js (web)  every public page
+#
+# Locally the site is http://localhost:8080. On the live server, set
+# SITE_ADDRESS to your domain (see docker-compose.prod.yml) and Caddy gets the
+# HTTPS certificate by itself.
+{$SITE_ADDRESS::80} {
 	encode zstd gzip
-	reverse_proxy app:8080
+
+	@go path /admin /admin/* /api/* /static/* /uploads/* /subscribe /healthz
+	handle @go {
+		reverse_proxy app:8080
+	}
+	handle {
+		reverse_proxy web:3000
+	}
 }

@@ -47,14 +47,17 @@ func (a *App) Routes() http.Handler {
 	// Files
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheFor(time.Hour, http.FileServerFS(a.Static))))
 	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", cacheFor(24*time.Hour, noDirListing(http.FileServer(http.Dir(a.Cfg.UploadDir))))))
-	mux.HandleFunc("GET /theme.css", a.themeCSS)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok")) })
 
-	// Public site
-	mux.HandleFunc("GET /{$}", a.home)
-	mux.HandleFunc("GET /posts", a.postsIndex)
-	mux.HandleFunc("GET /posts/{slug}", a.postShow)
-	mux.HandleFunc("POST /subscribe", a.subscribe)
+	// JSON API for the public site (the Next.js app in frontend/).
+	mux.HandleFunc("GET /api/site", a.apiSite)
+	mux.HandleFunc("GET /api/posts/featured", a.apiFeaturedPosts)
+	mux.HandleFunc("GET /api/posts", a.apiPosts)
+	mux.HandleFunc("GET /api/posts/{slug}", a.apiPost)
+	mux.HandleFunc("GET /api/sitemap", a.apiSitemap)
+	mux.HandleFunc("POST /api/subscribe", a.apiSubscribe)
+	mux.HandleFunc("POST /api/track", a.apiTrack)
+	mux.HandleFunc("POST /subscribe", a.subscribe) // newsletter form without JavaScript
 
 	// Login
 	mux.HandleFunc("GET /admin/login", a.loginPage)
