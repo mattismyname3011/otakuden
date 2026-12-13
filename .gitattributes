@@ -1,0 +1,9 @@
+# Always use Linux line endings (LF), also on Windows. The server runs Linux:
+# shell scripts, Caddyfile and Dockerfiles break with Windows line endings.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.webp binary
+*.gif binary
