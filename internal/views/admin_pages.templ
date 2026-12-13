@@ -69,7 +69,17 @@ templ postsTable(posts []AdminPostRow) {
 							</td>
 							<td class="px-2 py-3.5 text-muted">{ p.Date }</td>
 							<td class="px-2 py-2 text-right">
-								<a href={ templ.URL(fmt.Sprintf("/admin/posts/%d/edit", p.ID)) } class="inline-block rounded-[10px] border border-line2 px-3.5 py-2.5 text-sm text-paper hover:border-accent">Edit</a>
+								<div class="flex items-center justify-end gap-2">
+									<a href={ templ.URL(fmt.Sprintf("/admin/posts/%d/edit", p.ID)) } class="inline-block rounded-[10px] border border-line2 px-3.5 py-2.5 text-sm text-paper hover:border-accent">Edit</a>
+									<form
+										action={ templ.URL(fmt.Sprintf("/admin/posts/%d/delete", p.ID)) }
+										method="post"
+										hx-post={ fmt.Sprintf("/admin/posts/%d/delete", p.ID) }
+										hx-confirm={ fmt.Sprintf("Delete %q for good? This can't be undone.", p.Title) }
+									>
+										<button type="submit" class={ deleteBtnClass }>Delete</button>
+									</form>
+								</div>
 							</td>
 						</tr>
 					}

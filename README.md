@@ -177,7 +177,7 @@ Everything is at **/admin** (login required).
 | Categories | `/admin/categories` | Add, rename, reorder and delete categories |
 | Subscribers | `/admin/subscribers` | Everyone who signed up for the newsletter |
 | Social links | `/admin/social` | The "Find us everywhere" buttons and the footer links |
-| Settings | `/admin/settings` | Site texts, and your own login email and password |
+| Settings | `/admin/settings` | Site texts, home page cards, and your own login email and password |
 
 ### Writing posts
 
@@ -200,6 +200,14 @@ The preview under the editor updates as you type.
 - **Web address:** made from the title if you leave it empty, e.g. `/posts/my-first-review`.
 - **Score** (0–10) adds a verdict box at the end of a review. Leave it empty for other posts.
 - **Feature on home page** puts the post first in "Fresh from the Den".
+
+### Deleting posts
+
+Click **Delete** next to a post on the Posts page or the Overview, or **Delete post**
+at the bottom of the editor. You're asked to confirm first. Deleting is permanent: the
+post, its cover image and its address are gone, and it disappears from the sitemap.
+Its past visits stay in the statistics. To hide a post without losing it, open it and
+click **Save draft** instead.
 
 ### Categories
 
