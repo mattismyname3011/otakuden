@@ -1,0 +1,38 @@
+# Runs the website and its database.
+#   docker compose up -d --build     start (and rebuild after code changes)
+#   docker compose logs -f app       watch the app's log
+#   docker compose down              stop (your data is kept)
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: otakuden
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file}
+      POSTGRES_DB: otakuden
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U otakuden -d otakuden"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://otakuden:${POSTGRES_PASSWORD}@db:5432/otakuden?sslmode=disable
+    ports:
+      - "8080:8080"
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  pgdata:   # the database
+  uploads:  # cover images

@@ -1,0 +1,123 @@
+package views
+
+import "fmt"
+
+var rangeLabels = map[string]string{"today": "Today", "7d": "7 days", "30d": "30 days", "90d": "90 days"}
+
+templ AdminStats(d Stats) {
+	@AdminLayout("Statistics", "stats") {
+		<div id="stats" class="flex flex-col gap-6">
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				@pageTitle("Visitor statistics", "Who's visiting the Den, what they read and where they come from.")
+				// Clicking a range reloads only this section (hx-select picks #stats from the response).
+				<nav aria-label="Date range" hx-boost="true" hx-target="#stats" hx-select="#stats" hx-swap="outerHTML" class="flex gap-1.5 rounded-full border border-line bg-panel p-1">
+					for _, r := range d.Ranges {
+						<a
+							href={ templ.URL("/admin/stats?range=" + r) }
+							class={ "flex min-h-10 items-center rounded-full px-4 text-sm font-bold", templ.KV("bg-accent text-ink", r == d.Range), templ.KV("text-muted hover:text-paper", r != d.Range) }
+							if r == d.Range {
+								aria-current="page"
+							}
+						>{ rangeLabels[r] }</a>
+					}
+				</nav>
+			</div>
+			@LiveVisitors(d.Live)
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
+				for _, k := range d.KPIs {
+					<div class="flex flex-col gap-2 rounded-[18px] border border-line bg-card p-5">
+						<span class="text-sm text-muted">{ k.Label }</span>
+						<span class="font-display text-[30px]">{ k.Value }</span>
+						<span class="text-[13px] text-faint">
+							<span class={ templ.KV("text-good", k.Up && k.Change != "—"), templ.KV("text-accent2", !k.Up && k.Change != "—") }>{ k.Change }</span>
+							{ k.Note }
+						</span>
+					</div>
+				}
+			</div>
+			<section class="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+				<div class="flex flex-wrap items-center justify-between gap-3">
+					<h2 class="text-xl font-bold">Visitors over time</h2>
+					<div class="flex gap-4 text-sm text-muted">
+						<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-accent" aria-hidden="true"></span>Visitors</span>
+						<span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-sun/40" aria-hidden="true"></span>Page views</span>
+					</div>
+				</div>
+				<div class="relative h-60">
+					<svg viewBox="0 0 1000 240" preserveAspectRatio="none" class="h-full w-full" role="img" aria-label="Bar chart of visitors and page views">
+						<line x1="0" y1="60" x2="1000" y2="60" stroke="#2A2833" vector-effect="non-scaling-stroke"></line>
+						<line x1="0" y1="120" x2="1000" y2="120" stroke="#2A2833" vector-effect="non-scaling-stroke"></line>
+						<line x1="0" y1="180" x2="1000" y2="180" stroke="#2A2833" vector-effect="non-scaling-stroke"></line>
+						<line x1="0" y1="239.5" x2="1000" y2="239.5" stroke="#3A3745" vector-effect="non-scaling-stroke"></line>
+						for _, b := range d.Bars {
+							<g>
+								<title>{ fmt.Sprintf("%s: %d visitors, %d page views", b.Label, b.Visitors, b.Views) }</title>
+								<rect x={ b.X } y={ b.ViewsY } width={ b.W } height={ b.ViewsH } fill="#FFD84D" fill-opacity="0.35" rx="3"></rect>
+								<rect x={ b.X } y={ b.VisitorsY } width={ b.W } height={ b.VisitorsH } fill="#FF4F8B" rx="3"></rect>
+							</g>
+						}
+					</svg>
+					if !d.HasData {
+						<div class="absolute inset-0 flex items-center justify-center">
+							<span class="rounded-full border border-line bg-panel px-4 py-2.5 text-sm text-faint">No visits in this period yet</span>
+						</div>
+					}
+				</div>
+				<div class="flex justify-between gap-1 text-[13px] text-faint">
+					for _, b := range d.Bars {
+						if b.ShowLabel {
+							<span>{ b.Label }</span>
+						}
+					}
+				</div>
+			</section>
+			<div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-5">
+				<section class="flex flex-col gap-3 rounded-[18px] border border-line bg-card p-6">
+					<h2 class="text-xl font-bold">Most-read posts</h2>
+					if len(d.TopPosts) == 0 {
+						<p class="text-[15px] text-faint">Post views will show up here.</p>
+					}
+					for i, p := range d.TopPosts {
+						<div class="flex items-center gap-3.5 border-t border-line py-2.5 text-[15px]">
+							<span class="w-7 font-display text-accent">{ fmt.Sprint(i + 1) }</span>
+							<span class="min-w-0 flex-1">{ p.Label }</span>
+							<span class="text-faint">{ fmt.Sprint(p.Count) } views</span>
+						</div>
+					}
+				</section>
+				@shareList("Where visitors come from", d.Sources, "Visits from Instagram, TikTok, Google and others will show up here.")
+				@shareList("Devices", d.Devices, "Phone, desktop and tablet split will show up here.")
+			</div>
+		</div>
+	}
+}
+
+templ shareList(title string, rows []ShareRow, empty string) {
+	<section class="flex flex-col gap-3.5 rounded-[18px] border border-line bg-card p-6">
+		<h2 class="text-xl font-bold">{ title }</h2>
+		if len(rows) == 0 {
+			<p class="text-[15px] text-faint">{ empty }</p>
+		}
+		for _, r := range rows {
+			<div class="flex flex-col gap-1.5 text-[15px]">
+				<div class="flex justify-between gap-3"><span>{ r.Label }</span><span class="text-faint">{ fmt.Sprintf("%d%% · %d", r.Percent, r.Count) }</span></div>
+				<progress max="100" value={ fmt.Sprint(r.Percent) } class="h-2 w-full overflow-hidden rounded-full [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent">{ fmt.Sprint(r.Percent) }%</progress>
+			</div>
+		}
+	</section>
+}
+
+// LiveVisitors refreshes itself every 30 seconds.
+templ LiveVisitors(n int64) {
+	<div hx-get="/admin/stats/live" hx-trigger="every 30s" hx-swap="outerHTML" class="flex items-center gap-3 rounded-[14px] border border-line bg-panel px-[18px] py-3.5 text-[15px]">
+		<span class="h-2.5 w-2.5 rounded-full bg-good" aria-hidden="true"></span>
+		<span><b>{ fmt.Sprint(n) } { plural(n, "visitor", "visitors") }</b> on the site right now</span>
+	</div>
+}
+
+func plural(n int64, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}

@@ -1,0 +1,5 @@
+.env
+/uploads/
+/otakuden
+*.exe
+/seed

@@ -1,0 +1,114 @@
+package views
+
+import "fmt"
+
+func editorAction(id int64) string {
+	if id == 0 {
+		return "/admin/posts"
+	}
+	return fmt.Sprintf("/admin/posts/%d", id)
+}
+
+templ AdminEditor(d Editor) {
+	@AdminLayout(editorTitle(d), "posts") {
+		<form action={ templ.URL(editorAction(d.ID)) } method="post" enctype="multipart/form-data" class="flex flex-col gap-6">
+			<div class="flex flex-wrap items-center justify-between gap-4">
+				<div class="flex flex-col gap-1">
+					<a href="/admin/posts" class="text-sm text-muted hover:text-paper">← All posts</a>
+					<h1 class="font-display text-[34px] font-normal">{ editorTitle(d) }</h1>
+				</div>
+				<div class="flex flex-wrap gap-2.5">
+					if d.ID != 0 && d.Status == "published" {
+						<a href={ templ.URL("/posts/" + d.Slug) } target="_blank" class="rounded-full border-2 border-line2 px-[22px] py-3 text-[15px] font-bold text-paper">View post</a>
+					}
+					<button type="submit" name="action" value="draft" class="cursor-pointer rounded-full border-2 border-line2 px-[22px] py-3 text-[15px] font-bold text-paper hover:border-muted">Save draft</button>
+					<button type="submit" name="action" value="publish" class="cursor-pointer rounded-full bg-accent px-[26px] py-3 text-[15px] font-bold text-ink hover:bg-accent2">
+						if d.Status == "published" {
+							Update
+						} else {
+							Publish
+						}
+					</button>
+				</div>
+			</div>
+			if d.Error != "" {
+				<p role="alert" class="rounded-xl bg-[#3A1C26] px-4 py-3 text-[15px] text-accent2">{ d.Error }</p>
+			}
+			if d.Saved {
+				<p role="status" class="rounded-xl bg-[#1F3A2C] px-4 py-3 text-[15px] text-good">Saved.</p>
+			}
+			<div class="flex flex-wrap items-start gap-6">
+				<div class="flex min-w-0 flex-[999_1_480px] flex-col gap-4">
+					<label for="title" class="text-sm font-bold text-muted">Title</label>
+					<input id="title" name="title" type="text" required value={ d.Title } placeholder="Give your post a title…" class="-mt-2.5 rounded-[14px] border-2 border-line2 bg-panel px-[18px] py-4 text-2xl font-bold text-paper"/>
+					<label for="cover" class="text-sm font-bold text-muted">Cover image</label>
+					if d.CoverURL != "" {
+						<img src={ d.CoverURL } alt="Current cover" class="aspect-[16/7] w-full rounded-2xl object-cover"/>
+						<input type="hidden" name="cover_url" value={ d.CoverURL }/>
+						<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" name="remove_cover" value="1" class="h-5 w-5 accent-accent"/>Remove cover</label>
+					}
+					<input id="cover" name="cover" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="-mt-2 rounded-2xl border-2 border-dashed border-line2 bg-panel p-5 text-[15px] text-muted file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-line file:px-4 file:py-2 file:font-bold file:text-paper"/>
+					<div class="flex flex-wrap items-baseline justify-between gap-2">
+						<label for="body" class="text-sm font-bold text-muted">Post (Markdown)</label>
+						<span class="text-[13px] text-faint">## Heading · **bold** · *italic* · &gt; quote · [link](https://…) · ![image](https://…)</span>
+					</div>
+					// The preview below updates as you type (htmx posts the text to /admin/preview).
+					<textarea
+						id="body"
+						name="body"
+						rows="18"
+						hx-post="/admin/preview"
+						hx-trigger="input changed delay:500ms"
+						hx-target="#preview"
+						placeholder="Start writing…"
+						class="-mt-2.5 rounded-2xl border-2 border-line2 bg-panel p-5 font-sans text-[17px] leading-[1.7] text-paper"
+					>{ d.Body }</textarea>
+					<h2 class="mt-2 text-sm font-bold text-muted">Preview</h2>
+					<div id="preview" class="post-body -mt-2 min-h-24 rounded-2xl border border-line bg-ink p-6">
+						@templ.Raw(d.BodyHTML)
+					</div>
+				</div>
+				<div class="flex min-w-0 flex-[1_1_300px] flex-col gap-5">
+					<section class="flex flex-col gap-3.5 rounded-[18px] border border-line bg-card p-[22px]">
+						<h2 class="text-lg font-bold">Post settings</h2>
+						<label for="category" class="text-sm font-bold text-muted">Category</label>
+						<select id="category" name="category_id" class="-mt-2 rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper">
+							<option value="">No category</option>
+							for _, c := range d.Categories {
+								<option value={ fmt.Sprint(c.ID) } selected?={ c.ID == d.CategoryID }>{ c.Name }</option>
+							}
+						</select>
+						<label for="slug" class="text-sm font-bold text-muted">Web address</label>
+						<input id="slug" name="slug" type="text" value={ d.Slug } placeholder="made from the title if empty" class="-mt-2 rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper"/>
+						<label for="summary" class="text-sm font-bold text-muted">Short summary</label>
+						<textarea id="summary" name="summary" rows="3" placeholder="Shown on post cards and in search results" class="-mt-2 rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper">{ d.Summary }</textarea>
+						<label for="score" class="text-sm font-bold text-muted">Score out of 10 (reviews)</label>
+						<input id="score" name="score" type="number" min="0" max="10" value={ d.Score } placeholder="Empty = no score box" class="-mt-2 rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper"/>
+					</section>
+					<section class="flex flex-col gap-3.5 rounded-[18px] border border-line bg-card p-[22px]">
+						<h2 class="text-lg font-bold">Publishing</h2>
+						<label for="publish_at" class="text-sm font-bold text-muted">Publish date</label>
+						<input id="publish_at" name="publish_at" type="datetime-local" value={ d.PublishAt } class="-mt-2 rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper [color-scheme:dark]"/>
+						<p class="-mt-1 text-[13px] text-faint">Empty = now. A future date schedules the post.</p>
+						<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
+							<input type="checkbox" name="featured" value="1" checked?={ d.Featured } class="h-5 w-5 accent-accent"/>
+							Feature on home page
+						</label>
+					</section>
+				</div>
+			</div>
+		</form>
+		if d.ID != 0 {
+			<form hx-post={ fmt.Sprintf("/admin/posts/%d/delete", d.ID) } hx-confirm="Delete this post for good?" action={ templ.URL(fmt.Sprintf("/admin/posts/%d/delete", d.ID)) } method="post">
+				<button type="submit" class="cursor-pointer rounded-full border border-[#5A2A38] px-5 py-3 text-[15px] font-bold text-accent2 hover:bg-[#3A1C26]">Delete post</button>
+			</form>
+		}
+	}
+}
+
+func editorTitle(d Editor) string {
+	if d.ID == 0 {
+		return "Write post"
+	}
+	return "Edit post"
+}

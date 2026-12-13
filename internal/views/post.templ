@@ -1,0 +1,87 @@
+package views
+
+import (
+	"fmt"
+	"net/url"
+)
+
+templ Post(d PostPage) {
+	@PublicLayout(d.Title+" — My Otaku Den", d.Summary, "posts") {
+		<article>
+			<header class="mx-auto flex max-w-[760px] flex-col gap-6 px-6 pb-8 pt-14">
+				<nav aria-label="Breadcrumb" class="flex flex-wrap gap-2 text-sm text-faint">
+					<a href="/posts" class="text-muted hover:text-paper">Posts</a>
+					if d.Category != "" {
+						<span aria-hidden="true">/</span>
+						<span>{ d.Category }</span>
+					}
+				</nav>
+				if d.Category != "" {
+					<span class="self-start rounded-full bg-sun px-3 py-1.5 text-[13px] font-bold uppercase tracking-[0.08em] text-ink">{ d.Category }</span>
+				}
+				<h1 class="font-display text-[clamp(34px,5vw,52px)] font-normal leading-[1.1]">{ d.Title }</h1>
+				if d.Summary != "" {
+					<p class="text-xl leading-normal text-muted">{ d.Summary }</p>
+				}
+				<div class="flex items-center gap-3 text-[15px] text-faint">
+					@logoMark("h-10 w-10 rounded-full text-sm")
+					<span>{ d.Date } · { d.ReadMin } min read</span>
+				</div>
+			</header>
+			if d.CoverURL != "" {
+				<div class="mx-auto max-w-[1000px] px-6">
+					<img src={ d.CoverURL } alt="" class="aspect-video w-full rounded-3xl object-cover"/>
+				</div>
+			}
+			<div class="mx-auto flex max-w-[760px] flex-col gap-8 px-6 py-12">
+				<div class="post-body">
+					@templ.Raw(d.BodyHTML)
+				</div>
+				if d.Score != nil {
+					<div class="flex flex-wrap items-center gap-6 rounded-[20px] border-2 border-accent p-7">
+						<div class="flex h-24 w-24 flex-col items-center justify-center rounded-[20px] bg-accent text-ink">
+							<span class="font-display text-[34px] leading-none">{ fmt.Sprint(*d.Score) }</span>
+							<span class="text-[13px] font-bold">/ 10</span>
+						</div>
+						<div class="flex flex-col gap-1.5">
+							<span class="text-sm font-bold uppercase tracking-[0.08em] text-sun">The verdict</span>
+							<span class="text-lg">Our score for this one.</span>
+						</div>
+					</div>
+				}
+				<div class="flex flex-wrap items-center gap-2.5">
+					<span class="mr-1 text-[15px] text-faint">Share:</span>
+					<a href={ templ.URL("https://twitter.com/intent/tweet?text=" + url.QueryEscape(d.Title)) } rel="noopener" target="_blank" class="rounded-full border border-line2 px-4 py-2.5 text-[15px] text-paper">X / Twitter</a>
+					<a href={ templ.URL("https://wa.me/?text=" + url.QueryEscape(d.Title)) } rel="noopener" target="_blank" class="rounded-full border border-line2 px-4 py-2.5 text-[15px] text-paper">WhatsApp</a>
+				</div>
+			</div>
+		</article>
+		if len(d.Related) > 0 {
+			<section class="border-t border-line bg-panel">
+				<div class="mx-auto flex max-w-[1200px] flex-col gap-7 px-6 py-16">
+					<h2 class="font-display text-[32px] font-normal">Keep reading</h2>
+					<div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-6">
+						for _, p := range d.Related {
+							<a href={ templ.URL("/posts/" + p.Slug) } class="group flex flex-col gap-2.5 text-paper">
+								@postThumb(p, "aspect-[16/10]")
+								<span class="text-[13px] font-bold uppercase tracking-[0.08em] text-sun">{ p.Category }</span>
+								<span class="text-[19px] font-bold group-hover:text-accent2">{ p.Title }</span>
+							</a>
+						}
+					</div>
+				</div>
+			</section>
+		}
+	}
+}
+
+templ NotFound() {
+	@PublicLayout("Page not found — My Otaku Den", "", "") {
+		<section class="mx-auto flex max-w-[760px] flex-col items-center gap-6 px-6 py-32 text-center">
+			<p class="font-display text-[96px] leading-none text-accent">404</p>
+			<h1 class="font-display text-4xl font-normal">This page got isekai'd.</h1>
+			<p class="text-lg text-muted">It's off in another world somewhere. Let's get you back to the Den.</p>
+			<a href="/" class="rounded-full bg-accent px-7 py-4 font-bold text-ink">Back to home</a>
+		</section>
+	}
+}

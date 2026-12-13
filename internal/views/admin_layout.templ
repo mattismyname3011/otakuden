@@ -1,0 +1,94 @@
+package views
+
+// AdminLayout wraps every page behind the login.
+templ AdminLayout(title string, active string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			@head(title+" — Den Admin", "")
+			<meta name="robots" content="noindex"/>
+		</head>
+		<body class="min-h-screen bg-ink font-sans text-paper antialiased">
+			<div class="flex min-h-screen flex-wrap">
+				<aside class="flex max-w-full flex-[1_1_240px] flex-col gap-6 border-r border-line bg-panel px-4 py-6">
+					<a href="/admin/" class="flex items-center gap-2.5 px-2 text-paper">
+						@logoMark("h-9 w-9 text-[15px]")
+						<span class="font-display text-[17px]">Den Admin</span>
+					</a>
+					<nav aria-label="Dashboard" class="flex flex-col gap-1">
+						@sideLink("/admin/", "Overview", active == "overview")
+						@sideLink("/admin/posts", "Posts", active == "posts")
+						@sideLink("/admin/stats", "Statistics", active == "stats")
+						@sideLink("/admin/categories", "Categories", active == "categories")
+						@sideLink("/admin/subscribers", "Subscribers", active == "subscribers")
+						@sideLink("/admin/social", "Social links", active == "social")
+						@sideLink("/admin/settings", "Settings", active == "settings")
+					</nav>
+					<div class="mt-auto flex flex-col gap-2">
+						<a href="/" target="_blank" class="rounded-xl border border-line p-3 text-center text-[15px] text-muted hover:text-paper">View live site →</a>
+						<form action="/admin/logout" method="post">
+							<button type="submit" class="w-full cursor-pointer rounded-xl p-3 text-[15px] text-faint hover:text-paper">Log out</button>
+						</form>
+					</div>
+				</aside>
+				<main class="flex min-w-0 flex-[999_1_560px] flex-col gap-6 px-10 py-8 max-sm:px-5">
+					{ children... }
+				</main>
+			</div>
+		</body>
+	</html>
+}
+
+templ sideLink(href string, label string, active bool) {
+	<a
+		href={ templ.URL(href) }
+		class={ "block rounded-[10px] px-3.5 py-3 text-[15px]", templ.KV("bg-line font-bold text-paper", active), templ.KV("text-muted hover:text-paper", !active) }
+		if active {
+			aria-current="page"
+		}
+	>{ label }</a>
+}
+
+templ pageTitle(title string, subtitle string) {
+	<div class="flex flex-col gap-1">
+		<h1 class="font-display text-[34px] font-normal">{ title }</h1>
+		if subtitle != "" {
+			<p class="text-base text-muted">{ subtitle }</p>
+		}
+	</div>
+}
+
+templ statusBadge(status string) {
+	<span
+		class={ "rounded-full px-2.5 py-1 text-[13px] font-bold",
+			templ.KV("bg-[#1F3A2C] text-good", status == "Published"),
+			templ.KV("bg-[#3A3216] text-sun", status == "Scheduled"),
+			templ.KV("bg-line text-muted", status == "Draft") }
+	>{ status }</span>
+}
+
+templ Login(email string, errMsg string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			@head("Log in — Den Admin", "")
+			<meta name="robots" content="noindex"/>
+		</head>
+		<body class="flex min-h-screen items-center justify-center bg-ink px-6 font-sans text-paper antialiased">
+			<form action="/admin/login" method="post" class="flex w-full max-w-[400px] flex-col gap-4 rounded-3xl border border-line bg-card p-8">
+				<div class="mb-2 flex items-center gap-2.5">
+					@logoMark("h-10 w-10 text-lg")
+					<h1 class="font-display text-2xl font-normal">Den Admin</h1>
+				</div>
+				if errMsg != "" {
+					<p role="alert" class="rounded-xl bg-[#3A1C26] px-4 py-3 text-[15px] text-accent2">{ errMsg }</p>
+				}
+				<label for="email" class="text-sm font-bold text-muted">Email</label>
+				<input id="email" name="email" type="email" required autocomplete="username" value={ email } class="-mt-2.5 rounded-xl border-2 border-line2 bg-panel px-4 py-3 text-base text-paper"/>
+				<label for="password" class="text-sm font-bold text-muted">Password</label>
+				<input id="password" name="password" type="password" required autocomplete="current-password" class="-mt-2.5 rounded-xl border-2 border-line2 bg-panel px-4 py-3 text-base text-paper"/>
+				<button type="submit" class="mt-2 cursor-pointer rounded-full bg-accent px-6 py-3.5 text-base font-bold text-ink hover:bg-accent2">Log in</button>
+			</form>
+		</body>
+	</html>
+}

@@ -1,0 +1,105 @@
+package views
+
+import (
+	"fmt"
+	"net/url"
+)
+
+func postsURL(cat, q string, page int) string {
+	v := url.Values{}
+	if cat != "" {
+		v.Set("category", cat)
+	}
+	if q != "" {
+		v.Set("q", q)
+	}
+	if page > 1 {
+		v.Set("page", fmt.Sprint(page))
+	}
+	if len(v) == 0 {
+		return "/posts"
+	}
+	return "/posts?" + v.Encode()
+}
+
+templ Posts(d PostsPage) {
+	@PublicLayout("All posts — My Otaku Den", "Every review, pick and haul from My Otaku Den.", "posts") {
+		<section class="mx-auto flex max-w-[1200px] flex-col gap-7 px-6 pb-6 pt-16">
+			<div class="flex flex-wrap items-end justify-between gap-6">
+				<div class="flex flex-col gap-2.5">
+					<h1 class="font-display text-[clamp(40px,6vw,64px)] font-normal leading-[1.05]">All posts</h1>
+					<p class="text-lg text-muted">Every review, pick and haul from the Den.</p>
+				</div>
+				// Typing in the box searches as you type (htmx swaps only the list).
+				<form
+					id="search-form"
+					action="/posts"
+					method="get"
+					role="search"
+					hx-get="/posts"
+					hx-trigger="input changed delay:400ms from:#q, submit"
+					hx-target="#post-list"
+					hx-select="#post-list"
+					hx-swap="outerHTML"
+					hx-push-url="true"
+					class="flex min-w-0 flex-[0_1_320px] flex-col gap-1.5"
+				>
+					<label for="q" class="text-sm font-bold text-muted">Search posts</label>
+					<input id="q" name="q" type="search" value={ d.Query } placeholder="Try a series name…" class="rounded-full border-2 border-line2 bg-panel px-[18px] py-3.5 text-base text-paper"/>
+				</form>
+			</div>
+		</section>
+		<section id="post-list" hx-boost="true" hx-target="#post-list" hx-select="#post-list" hx-swap="outerHTML" class="mx-auto max-w-[1200px] px-6 pb-16">
+			<nav aria-label="Filter by category" class="mb-8 flex flex-wrap gap-2.5">
+				@filterPill("All", postsURL("", "", 1), d.ActiveCat == "")
+				for _, c := range d.Categories {
+					@filterPill(c.Name, postsURL(c.Slug, "", 1), d.ActiveCat == c.Slug)
+				}
+			</nav>
+			if len(d.Posts) == 0 {
+				<p class="rounded-[18px] border border-dashed border-line2 p-10 text-center text-muted">
+					if d.Query != "" {
+						Nothing matches "{ d.Query }" yet.
+					} else {
+						No posts here yet.
+					}
+				</p>
+			} else {
+				<div class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-7">
+					for _, p := range d.Posts {
+						@postCard(p)
+					}
+				</div>
+			}
+			if d.TotalPages > 1 {
+				<nav aria-label="Pages" class="mt-14 flex justify-center gap-2">
+					if d.Page > 1 {
+						<a href={ templ.URL(postsURL(d.ActiveCat, d.Query, d.Page-1)) } class="flex h-11 items-center rounded-xl border border-line2 px-[18px] font-bold text-paper">← Prev</a>
+					}
+					for i := 1; i <= d.TotalPages; i++ {
+						<a
+							href={ templ.URL(postsURL(d.ActiveCat, d.Query, i)) }
+							class={ "flex h-11 min-w-11 items-center justify-center rounded-xl font-bold", templ.KV("bg-accent text-ink", i == d.Page), templ.KV("border border-line2 text-paper", i != d.Page) }
+							if i == d.Page {
+								aria-current="page"
+							}
+						>{ fmt.Sprint(i) }</a>
+					}
+					if d.Page < d.TotalPages {
+						<a href={ templ.URL(postsURL(d.ActiveCat, d.Query, d.Page+1)) } class="flex h-11 items-center rounded-xl border border-line2 px-[18px] font-bold text-paper">Next →</a>
+					}
+				</nav>
+			}
+		</section>
+	}
+}
+
+templ filterPill(label string, href string, active bool) {
+	<a
+		href={ templ.URL(href) }
+		class={ "flex min-h-11 items-center rounded-full border-2 px-[18px] text-[15px] font-bold", templ.KV("border-accent bg-accent text-ink", active), templ.KV("border-line2 text-muted hover:text-paper", !active) }
+		if active {
+			aria-current="page"
+		}
+	>{ label }</a>
+}

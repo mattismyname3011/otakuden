@@ -1,0 +1,244 @@
+package views
+
+import "fmt"
+
+// ----- Shared bits -----
+templ alerts(errMsg string, notice string) {
+	if errMsg != "" {
+		<p role="alert" class="rounded-xl bg-[#3A1C26] px-4 py-3 text-[15px] text-accent2">{ errMsg }</p>
+	}
+	if notice != "" {
+		<p role="status" class="rounded-xl bg-[#1F3A2C] px-4 py-3 text-[15px] text-good">{ notice }</p>
+	}
+}
+
+const fieldClass = "rounded-xl border-2 border-line2 bg-panel px-3.5 py-3 text-[15px] text-paper"
+const saveBtnClass = "cursor-pointer rounded-full bg-accent px-5 py-3 text-[15px] font-bold text-ink hover:bg-accent2"
+const smallBtnClass = "cursor-pointer rounded-[10px] border border-line2 px-3.5 py-2.5 text-sm text-paper hover:border-accent disabled:cursor-default disabled:opacity-30 disabled:hover:border-line2"
+const deleteBtnClass = "cursor-pointer rounded-[10px] border border-[#5A2A38] px-3.5 py-2.5 text-sm text-accent2 hover:bg-[#3A1C26]"
+
+// moveButtons shows ↑ and ↓ to change the order of a row.
+templ moveButtons(action string, first bool, last bool) {
+	<form action={ templ.URL(action) } method="post">
+		<input type="hidden" name="dir" value="up"/>
+		<button type="submit" class={ smallBtnClass } disabled?={ first } aria-label="Move up" title="Move up">↑</button>
+	</form>
+	<form action={ templ.URL(action) } method="post">
+		<input type="hidden" name="dir" value="down"/>
+		<button type="submit" class={ smallBtnClass } disabled?={ last } aria-label="Move down" title="Move down">↓</button>
+	</form>
+}
+
+// ----- Categories -----
+templ AdminCategories(d CategoriesPage) {
+	@AdminLayout("Categories", "categories") {
+		@pageTitle("Categories", "Group your posts. Visitors can filter by these on the Posts page.")
+		@alerts(d.Error, d.Notice)
+		<section class="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+			<h2 class="text-xl font-bold">Add a category</h2>
+			<form action="/admin/categories" method="post" class="flex flex-wrap items-end gap-3">
+				<div class="flex min-w-0 flex-[2_1_220px] flex-col gap-2">
+					<label for="new-name" class="text-sm font-bold text-muted">Name</label>
+					<input id="new-name" name="name" type="text" required maxlength="60" value={ d.NewName } placeholder="e.g. Cosplay" class={ fieldClass }/>
+				</div>
+				<div class="flex min-w-0 flex-[2_1_220px] flex-col gap-2">
+					<label for="new-slug" class="text-sm font-bold text-muted">Web address</label>
+					<input id="new-slug" name="slug" type="text" maxlength="80" value={ d.NewSlug } placeholder="made from the name if empty" class={ fieldClass }/>
+				</div>
+				<button type="submit" class={ saveBtnClass }>Add category</button>
+			</form>
+		</section>
+		<section class="flex flex-col gap-2 rounded-[18px] border border-line bg-card p-6">
+			<h2 class="text-xl font-bold">All categories</h2>
+			<p class="text-sm text-faint">The order here is the order of the filter buttons on the Posts page and in the editor.</p>
+			if len(d.Rows) == 0 {
+				<p class="pt-3 text-muted">No categories yet. Add your first one above.</p>
+			} else {
+				<ul class="mt-2 flex flex-col">
+					for i, c := range d.Rows {
+						<li class="flex flex-wrap items-center gap-2.5 border-t border-line py-3.5">
+							<form action={ templ.URL(fmt.Sprintf("/admin/categories/%d", c.ID)) } method="post" class="flex min-w-0 flex-[999_1_440px] flex-wrap items-center gap-2.5">
+								<input name="name" type="text" required maxlength="60" value={ c.Name } aria-label={ "Name of " + c.Name } class={ fieldClass + " min-w-0 flex-[2_1_180px]" }/>
+								<input name="slug" type="text" required maxlength="80" value={ c.Slug } aria-label={ "Web address of " + c.Name } class={ fieldClass + " min-w-0 flex-[2_1_180px] text-muted" }/>
+								<button type="submit" class={ smallBtnClass }>Save</button>
+							</form>
+							<a href={ templ.URL("/posts?category=" + c.Slug) } target="_blank" class="min-w-[72px] px-1 text-sm text-faint hover:text-paper">
+								if c.Posts == 1 {
+									1 post
+								} else {
+									{ fmt.Sprint(c.Posts) } posts
+								}
+							</a>
+							<div class="flex items-center gap-2">
+								@moveButtons(fmt.Sprintf("/admin/categories/%d/move", c.ID), i == 0, i == len(d.Rows)-1)
+								<form
+									action={ templ.URL(fmt.Sprintf("/admin/categories/%d/delete", c.ID)) }
+									method="post"
+									hx-post={ fmt.Sprintf("/admin/categories/%d/delete", c.ID) }
+									hx-confirm={ deleteCategoryQuestion(c) }
+								>
+									<button type="submit" class={ deleteBtnClass }>Delete</button>
+								</form>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		</section>
+	}
+}
+
+func deleteCategoryQuestion(c CategoryRow) string {
+	switch c.Posts {
+	case 0:
+		return fmt.Sprintf("Delete the category %q?", c.Name)
+	case 1:
+		return fmt.Sprintf("Delete the category %q? Its 1 post will be kept, without a category.", c.Name)
+	default:
+		return fmt.Sprintf("Delete the category %q? Its %d posts will be kept, without a category.", c.Name, c.Posts)
+	}
+}
+
+// ----- Social links -----
+templ AdminSocial(d SocialPage) {
+	@AdminLayout("Social links", "social") {
+		@pageTitle("Social links", "Shown in “Find us everywhere” on the home page and in the footer.")
+		@alerts(d.Error, d.Notice)
+		<section class="flex flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+			<h2 class="text-xl font-bold">Add a link</h2>
+			<form action="/admin/social" method="post" class="flex flex-wrap items-end gap-3">
+				<div class="flex min-w-0 flex-[1_1_180px] flex-col gap-2">
+					<label for="new-name" class="text-sm font-bold text-muted">Platform</label>
+					<input id="new-name" name="name" type="text" required maxlength="40" value={ d.NewName } placeholder="e.g. Instagram" class={ fieldClass }/>
+				</div>
+				<div class="flex min-w-0 flex-[3_1_280px] flex-col gap-2">
+					<label for="new-url" class="text-sm font-bold text-muted">Link</label>
+					<input id="new-url" name="url" type="text" inputmode="url" required maxlength="300" value={ d.NewURL } placeholder="https://instagram.com/myotakuden" class={ fieldClass }/>
+				</div>
+				<button type="submit" class={ saveBtnClass }>Add link</button>
+			</form>
+			<p class="text-sm text-faint">Tip: add <code class="text-muted">?ref=</code> to the link in each of your bios (e.g. <code class="text-muted">https://myotakuden.com/?ref=tiktok</code>) to see in Statistics which platform sends visitors.</p>
+		</section>
+		<section class="flex flex-col gap-2 rounded-[18px] border border-line bg-card p-6">
+			<h2 class="text-xl font-bold">Your links</h2>
+			if len(d.Rows) == 0 {
+				<p class="pt-3 text-muted">No links yet. The “Find us everywhere” section is hidden until you add one.</p>
+			} else {
+				<ul class="mt-2 flex flex-col">
+					for i, s := range d.Rows {
+						<li class="flex flex-wrap items-center gap-2.5 border-t border-line py-3.5">
+							<form action={ templ.URL(fmt.Sprintf("/admin/social/%d", s.ID)) } method="post" class="flex min-w-0 flex-[999_1_440px] flex-wrap items-center gap-2.5">
+								<input name="name" type="text" required maxlength="40" value={ s.Name } aria-label="Platform" class={ fieldClass + " min-w-0 flex-[1_1_140px]" }/>
+								<input name="url" type="text" inputmode="url" required maxlength="300" value={ s.URL } aria-label={ "Link for " + s.Name } class={ fieldClass + " min-w-0 flex-[3_1_240px] text-muted" }/>
+								<button type="submit" class={ smallBtnClass }>Save</button>
+							</form>
+							<div class="flex items-center gap-2">
+								<a href={ templ.URL(s.URL) } target="_blank" rel="noopener" class={ smallBtnClass } title="Open link">Open ↗</a>
+								@moveButtons(fmt.Sprintf("/admin/social/%d/move", s.ID), i == 0, i == len(d.Rows)-1)
+								<form
+									action={ templ.URL(fmt.Sprintf("/admin/social/%d/delete", s.ID)) }
+									method="post"
+									hx-post={ fmt.Sprintf("/admin/social/%d/delete", s.ID) }
+									hx-confirm={ fmt.Sprintf("Remove the %s link?", s.Name) }
+								>
+									<button type="submit" class={ deleteBtnClass }>Delete</button>
+								</form>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		</section>
+	}
+}
+
+// ----- Settings -----
+templ AdminSettings(d SettingsPage) {
+	@AdminLayout("Settings", "settings") {
+		@pageTitle("Settings", "Texts on your site, and your admin login.")
+		<div class="flex flex-wrap items-start gap-5">
+			<section class="flex min-w-0 flex-[999_1_480px] flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+				<h2 class="text-xl font-bold">Site texts</h2>
+				@alerts(d.SiteError, d.SiteNotice)
+				<form action="/admin/settings/site" method="post" class="flex flex-col gap-4">
+					<label for="hero_title" class="text-sm font-bold text-muted">Home page headline</label>
+					<input id="hero_title" name="hero_title" type="text" required maxlength="120" value={ d.HeroTitle } class={ fieldClass + " -mt-2 text-lg font-bold" }/>
+					<label for="hero_text" class="text-sm font-bold text-muted">Home page introduction</label>
+					<textarea id="hero_text" name="hero_text" rows="4" maxlength="400" class={ fieldClass + " -mt-2" }>{ d.HeroText }</textarea>
+					<label for="footer_text" class="text-sm font-bold text-muted">Footer text</label>
+					<input id="footer_text" name="footer_text" type="text" maxlength="200" value={ d.FooterText } class={ fieldClass + " -mt-2" }/>
+					<label for="contact_email" class="text-sm font-bold text-muted">Contact email <span class="font-normal text-faint">(shown in the footer; leave empty to hide)</span></label>
+					<input id="contact_email" name="contact_email" type="email" maxlength="254" value={ d.ContactEmail } class={ fieldClass + " -mt-2" }/>
+					<div>
+						<button type="submit" class={ saveBtnClass }>Save site texts</button>
+					</div>
+				</form>
+			</section>
+			<section class="flex min-w-0 flex-[1_1_320px] flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+				<h2 class="text-xl font-bold">Your account</h2>
+				@alerts(d.AccountError, d.AccountNotice)
+				<form action="/admin/settings/account" method="post" class="flex flex-col gap-4">
+					<label for="email" class="text-sm font-bold text-muted">Login email</label>
+					<input id="email" name="email" type="email" required autocomplete="username" value={ d.AdminEmail } class={ fieldClass + " -mt-2" }/>
+					<label for="new_password" class="text-sm font-bold text-muted">New password <span class="font-normal text-faint">(leave empty to keep it)</span></label>
+					<input id="new_password" name="new_password" type="password" minlength="10" autocomplete="new-password" class={ fieldClass + " -mt-2" }/>
+					<label for="confirm_password" class="text-sm font-bold text-muted">Repeat new password</label>
+					<input id="confirm_password" name="confirm_password" type="password" minlength="10" autocomplete="new-password" class={ fieldClass + " -mt-2" }/>
+					<label for="current_password" class="text-sm font-bold text-muted">Current password <span class="font-normal text-faint">(needed to save)</span></label>
+					<input id="current_password" name="current_password" type="password" required autocomplete="current-password" class={ fieldClass + " -mt-2" }/>
+					<div>
+						<button type="submit" class={ saveBtnClass }>Update account</button>
+					</div>
+				</form>
+			</section>
+		</div>
+		<section class="mt-5 flex flex-col gap-4 rounded-[18px] border border-line bg-card p-6">
+			<div class="flex flex-col gap-1">
+				<h2 class="text-xl font-bold">Home page cards</h2>
+				<p class="text-[15px] text-muted">The two tilted cards next to the headline. Add a picture to each, or remove it to show the built-in design. JPG, PNG, WebP or GIF, up to 8 MB. Portrait pictures fit best.</p>
+			</div>
+			@alerts(d.ImagesError, d.ImagesNotice)
+			<form action="/admin/settings/images" method="post" enctype="multipart/form-data" class="flex flex-col gap-5">
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5">
+					@heroImageField("hero_image_front", "Front card", "the yellow “ようこそ” card", d.HeroImageFront)
+					@heroImageField("hero_image_back", "Back card", "the dark card behind it", d.HeroImageBack)
+				</div>
+				<div class="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
+					<label for="hero_text_color" class="text-sm font-bold text-muted">Welcome text colour <span class="font-normal text-faint">(the icon and text on the front card)</span></label>
+					<div class="flex flex-wrap items-center gap-4">
+						<input id="hero_text_color" name="hero_text_color" type="color" value={ colorOr(d.HeroTextColor, "#ffffff") } class="h-11 w-16 cursor-pointer rounded-lg border-2 border-line2 bg-card p-1"/>
+						<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]">
+							<input type="checkbox" name="hero_text_color_auto" value="1" checked?={ d.HeroTextColor == "" } class="h-5 w-5 accent-accent"/>
+							Automatic (dark on the yellow card, white on a picture)
+						</label>
+					</div>
+					<p class="text-[13px] text-faint">Untick “Automatic” to use the colour you picked.</p>
+				</div>
+				<div>
+					<button type="submit" class={ saveBtnClass }>Save cards</button>
+				</div>
+			</form>
+		</section>
+	}
+}
+
+templ heroImageField(name, label, hint, current string) {
+	<div class="flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4">
+		<label for={ name } class="text-sm font-bold text-muted">{ label } <span class="font-normal text-faint">({ hint })</span></label>
+		if current != "" {
+			<img src={ current } alt={ label + " picture" } class="aspect-[4/5] w-40 rounded-2xl object-cover"/>
+			<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px]"><input type="checkbox" name={ "remove_" + name } value="1" class="h-5 w-5 accent-accent"/>Remove picture (use the default design)</label>
+		} else {
+			<p class="text-[15px] text-faint">No picture yet — showing the default design.</p>
+		}
+		<input id={ name } name={ name } type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="rounded-2xl border-2 border-dashed border-line2 bg-card p-4 text-[15px] text-muted file:mr-4 file:cursor-pointer file:rounded-full file:border-0 file:bg-line file:px-4 file:py-2 file:font-bold file:text-paper"/>
+	</div>
+}
+
+// colorOr returns c, or def when c is empty.
+func colorOr(c, def string) string {
+	if c == "" {
+		return def
+	}
+	return c
+}

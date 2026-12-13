@@ -1,0 +1,137 @@
+package views
+
+templ Home(d HomePage) {
+	@PublicLayout("My Otaku Den — anime, manga & figures", "Reviews, recommendations, hauls and hot takes for anime and manga fans.", "home") {
+		<section class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-14 px-6 pb-20 pt-24">
+			<div class="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+				<p class="text-sm font-bold uppercase tracking-[0.12em] text-sun">Anime · Manga · Figures · Culture</p>
+				<h1 class="font-display text-[clamp(44px,7vw,84px)] font-normal leading-[1.02]">{ siteOf(ctx).HeroTitle }</h1>
+				if siteOf(ctx).HeroText != "" {
+					<p class="max-w-[560px] text-xl leading-relaxed text-muted">{ siteOf(ctx).HeroText }</p>
+				}
+				<div class="flex flex-wrap gap-3">
+					<a href={ templ.URL(followHref(ctx)) } class="rounded-full bg-accent px-7 py-4 text-[17px] font-bold text-ink hover:bg-accent2">Join the Den</a>
+					<a href="/posts" class="rounded-full border-2 border-line2 px-[26px] py-3.5 text-[17px] font-bold text-paper hover:border-muted">See latest posts</a>
+				</div>
+			</div>
+			<div class="relative h-[420px] min-w-0 flex-[1_1_360px]" aria-hidden="true">
+				if img := siteOf(ctx).HeroImageBack; img != "" {
+					<img src={ img } alt="" class="absolute right-0 top-0 h-[78%] w-[78%] rotate-[4deg] rounded-3xl border-2 border-line bg-card object-cover"/>
+				} else {
+					<div class="absolute right-0 top-0 h-[78%] w-[78%] rotate-[4deg] rounded-3xl border-2 border-line bg-card"></div>
+				}
+				if img := siteOf(ctx).HeroImageFront; img != "" {
+					<div class="absolute bottom-0 left-0 h-[82%] w-[82%] -rotate-3 overflow-hidden rounded-3xl bg-sun text-white welcome-card">
+						<img src={ img } alt="" class="absolute inset-0 h-full w-full object-cover"/>
+						<div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/20"></div>
+						<div class="relative flex h-full flex-col justify-between p-8 [text-shadow:0_2px_8px_rgba(0,0,0,0.6)]">
+							@welcomeCardContent()
+						</div>
+					</div>
+				} else {
+					<div class="absolute bottom-0 left-0 flex h-[82%] w-[82%] -rotate-3 flex-col justify-between rounded-3xl bg-sun p-8 text-ink welcome-card">
+						@welcomeCardContent()
+					</div>
+				}
+			</div>
+		</section>
+		<section id="posts" class="border-y border-line bg-panel">
+			<div class="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-[88px]">
+				<div class="flex max-w-[640px] flex-col gap-3">
+					<h2 class="font-display text-[44px] font-normal leading-tight">What we post</h2>
+					<p class="text-lg leading-relaxed text-muted">Something for every kind of fan, from first-timers to collectors with a shelf problem.</p>
+				</div>
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+					@categoryBlurb("01", "Anime reviews", "Honest takes on what is airing now and the classics worth revisiting.")
+					@categoryBlurb("02", "Manga recommendations", "Hidden gems and must-reads, sorted by mood and genre.")
+					@categoryBlurb("03", "Figure & merch hauls", "Unboxings, shelf tours and what is actually worth the money.")
+					@categoryBlurb("04", "Seasonal watchlists", "Our picks each season so you know what to start first.")
+					@categoryBlurb("05", "News & announcements", "Trailers, sequels and release dates, rounded up quickly.")
+					@categoryBlurb("06", "Memes & fan culture", "The jokes, debates and moments only fellow fans will get.")
+				</div>
+			</div>
+		</section>
+		<section id="latest" class="mx-auto flex max-w-[1200px] flex-col gap-10 px-6 py-[88px]">
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				<h2 class="font-display text-[44px] font-normal leading-tight">Fresh from the Den</h2>
+				<a href="/posts" class="py-3 text-base font-bold text-accent hover:text-accent2">View all posts →</a>
+			</div>
+			if len(d.Latest) == 0 {
+				<p class="rounded-[18px] border border-dashed border-line2 p-10 text-center text-muted">No posts yet — the first one is coming soon.</p>
+			} else {
+				<div class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6">
+					for _, p := range d.Latest {
+						@postCard(p)
+					}
+				</div>
+			}
+		</section>
+		<section id="community" class="mx-auto max-w-[1200px] px-6 pb-[88px]">
+			<div class="flex flex-wrap items-center justify-between gap-10 rounded-[28px] bg-accent px-12 py-14 text-ink">
+				<div class="flex min-w-0 flex-[999_1_420px] flex-col gap-3">
+					<h2 class="font-display text-[40px] font-normal leading-tight">Get the weekly Den drop</h2>
+					<p class="text-lg leading-normal">New episodes worth watching, manga worth reading and figures worth saving up for — once a week, no spam.</p>
+				</div>
+				<div class="min-w-0 flex-[1_1_340px]">
+					if d.Subscribed {
+						@SubscribeDone()
+					} else {
+						@SubscribeForm("")
+					}
+				</div>
+			</div>
+		</section>
+		if len(siteOf(ctx).Social) > 0 {
+			<section id="follow" class="border-t border-line bg-panel">
+				<div class="mx-auto flex max-w-[1200px] flex-col items-center gap-8 px-6 py-[88px] text-center">
+					<h2 class="font-display text-[44px] font-normal leading-tight">Find us everywhere</h2>
+					<p class="text-lg text-muted">Follow My Otaku Den on your favourite platform.</p>
+					<div class="flex flex-wrap justify-center gap-3.5">
+						// Change these in the admin area under Social links.
+						for _, l := range siteOf(ctx).Social {
+							@socialLink(l.URL, l.Name)
+						}
+					</div>
+				</div>
+			</section>
+		}
+	}
+}
+
+templ categoryBlurb(num string, title string, text string) {
+	<div class="flex flex-col gap-3 rounded-[20px] border border-line bg-card p-7">
+		<span class="font-display text-[15px] text-accent">{ num }</span>
+		<h3 class="text-[22px] font-bold">{ title }</h3>
+		<p class="text-base leading-normal text-muted">{ text }</p>
+	</div>
+}
+
+templ socialLink(href string, label string) {
+	<a href={ templ.URL(href) } rel="noopener" class="rounded-full border-2 border-line2 px-[22px] py-3.5 font-bold text-paper hover:border-accent">{ label }</a>
+}
+
+// SubscribeForm is swapped in place by htmx when the visitor submits it.
+templ SubscribeForm(errMsg string) {
+	<form action="/subscribe" method="post" hx-post="/subscribe" hx-swap="outerHTML" class="flex flex-col gap-2">
+		<label for="email" class="text-[15px] font-bold">Email address</label>
+		<div class="flex flex-wrap gap-2.5">
+			<input id="email" name="email" type="email" required autocomplete="email" placeholder="you@example.com" class="min-w-0 flex-[1_1_200px] rounded-full border-2 border-ink bg-white px-[18px] py-3.5 text-base text-ink"/>
+			<button type="submit" class="cursor-pointer rounded-full bg-ink px-6 py-3.5 text-base font-bold text-paper">Subscribe</button>
+		</div>
+		if errMsg != "" {
+			<p class="text-[15px] font-bold" role="alert">{ errMsg }</p>
+		}
+	</form>
+}
+
+templ SubscribeDone() {
+	<p class="rounded-2xl bg-ink px-6 py-5 text-lg font-bold text-paper" role="status">You're in! Watch your inbox for the next Den drop.</p>
+}
+
+templ welcomeCardContent() {
+	<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"><path d="M3 10.5 12 4l9 6.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-5h4v5"></path></svg>
+	<div class="flex flex-col gap-2">
+		<p class="font-display text-[40px] leading-none">ようこそ</p>
+		<p class="text-lg font-medium">Welcome to the Den — come in, the kettle's on.</p>
+	</div>
+}
