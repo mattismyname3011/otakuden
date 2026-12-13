@@ -288,6 +288,7 @@ frontend/                 the public site (Next.js, React, Tailwind)
 Dockerfile                how the Go app image is built
 docker-compose.yml        Caddy + web + app + database
 docker-compose.prod.yml   HTTPS on ports 80/443 for the live server
+deploy/                   setup, update and backup scripts for the server (DEPLOY.md)
 Caddyfile                 which requests go to Go and which to Next.js
 Makefile                  shortcuts (make up, make seed, …)
 ```
@@ -412,44 +413,19 @@ go run ./cmd/server     # needs the .env values set as environment variables
 
 ## 10. Going live
 
-1. Rent a small Linux server (VPS) and install Docker on it.
-2. Point your domain's DNS **A record** (for both `myotakuden.com` and `www`) at the
-   server's IP address.
-3. Copy the project to the server (without your local `.env`).
-4. On the server, create a **new** `.env` with **new** passwords and secrets (section 2.2),
-   plus your domain:
+See **[DEPLOY.md](DEPLOY.md)** for the full step-by-step guide. In short:
 
-   ```
-   SITE_ADDRESS=myotakuden.com, www.myotakuden.com
-   SITE_URL=https://myotakuden.com
-   ```
+1. Point your domain's A records (`@` and `www`) at your VPS.
+2. Send the code: `git archive -o otakuden.tar.gz HEAD`, then `scp` it to the server.
+3. On the server: unpack it and run `sudo bash deploy/setup.sh`. It installs Docker,
+   asks for your domain and admin login, writes `.env` with random secrets, and starts
+   everything with HTTPS.
 
-   `SITE_ADDRESS` is what Caddy answers to; `SITE_URL` is the address used in SEO
-   tags and the sitemap.
-5. Submit `https://myotakuden.com/sitemap.xml` in Google Search Console.
-6. Start everything:
+Updates: `sudo bash deploy/update.sh`. Backups: `sudo bash deploy/backup.sh`.
 
-   ```bash
-   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-   ```
-
-Caddy gets a free HTTPS certificate automatically. The production file also:
-
-- turns on secure cookies (`SECURE_COOKIES`),
-- moves Caddy from port 8080 to ports 80 and 443.
-
-It needs Docker Compose 2.24 or newer. Only ports 80 and 443 (and SSH) need to be open
-in the server's firewall.
-
-**Before you announce the site:**
-
-- [ ] Logged in and changed Settings, Social links and Categories
-- [ ] Did **not** run the seed. If you did, run `/app/seed -reset`, then delete the
-      posts, or start over with an empty database
-- [ ] Set up backups (section 11)
-
-**Updating the live site** after code changes: copy the new code to the server and run
-the same `up -d --build` command. Your data is kept.
+The production settings (`docker-compose.prod.yml`) turn on secure cookies and move
+Caddy to ports 80 and 443. They need Docker Compose 2.24.4 or newer; the setup script
+checks this.
 
 ---
 
