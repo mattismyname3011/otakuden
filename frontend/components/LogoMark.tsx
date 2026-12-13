@@ -1,10 +1,13 @@
+/** The cave-and-character logo, without the "MOD" text. */
 export function LogoMark({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`flex items-center justify-center rounded-[10px] bg-accent font-display text-ink ${className}`}
+    <img
+      src="/static/logo-mark.png"
+      alt=""
       aria-hidden="true"
-    >
-      OD
-    </span>
+      width={40}
+      height={40}
+      className={`shrink-0 object-cover ${className.includes("rounded-") ? "" : "rounded-[10px]"} ${className}`}
+    />
   );
 }

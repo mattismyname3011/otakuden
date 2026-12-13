@@ -14,8 +14,21 @@ export const metadata: Metadata = {
   title: { default: `${SITE_NAME} — anime, manga & figures`, template: `%s — ${SITE_NAME}` },
   description: "Reviews, recommendations, hauls and hot takes for anime and manga fans.",
   applicationName: SITE_NAME,
-  icons: { icon: { url: "/static/favicon.svg", type: "image/svg+xml" } },
-  openGraph: { siteName: SITE_NAME, type: "website", locale: "en_US" },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/static/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/static/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: "/static/apple-touch-icon.png",
+  },
+  // The full logo is the picture shown when a page without its own image is shared.
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "en_US",
+    images: [{ url: "/static/logo.png", width: 1200, height: 1200, alt: SITE_NAME }],
+  },
   twitter: { card: "summary_large_image" },
 };
 

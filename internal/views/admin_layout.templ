@@ -12,7 +12,7 @@ templ AdminLayout(title string, active string) {
 			<div class="flex min-h-screen flex-wrap">
 				<aside class="flex max-w-full flex-[1_1_240px] flex-col gap-6 border-r border-line bg-panel px-4 py-6">
 					<a href="/admin/" class="flex items-center gap-2.5 px-2 text-paper">
-						@logoMark("h-9 w-9 text-[15px]")
+						@logoMark("h-9 w-9")
 						<span class="font-display text-[17px]">Den Admin</span>
 					</a>
 					<nav aria-label="Dashboard" class="flex flex-col gap-1">
@@ -77,7 +77,7 @@ templ Login(email string, errMsg string) {
 		<body class="flex min-h-screen items-center justify-center bg-ink px-6 font-sans text-paper antialiased">
 			<form action="/admin/login" method="post" class="flex w-full max-w-[400px] flex-col gap-4 rounded-3xl border border-line bg-card p-8">
 				<div class="mb-2 flex items-center gap-2.5">
-					@logoMark("h-10 w-10 text-lg")
+					@logoMark("h-10 w-10")
 					<h1 class="font-display text-2xl font-normal">Den Admin</h1>
 				</div>
 				if errMsg != "" {

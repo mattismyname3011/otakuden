@@ -12,7 +12,8 @@ templ head(title string, description string) {
 	<link rel="preconnect" href="https://fonts.googleapis.com"/>
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Space+Grotesk:wght@400;500;700&display=swap"/>
-	<link rel="icon" href="/static/favicon.svg" type="image/svg+xml"/>
+	<link rel="icon" href="/static/favicon-32.png" type="image/png" sizes="32x32"/>
+	<link rel="apple-touch-icon" href="/static/apple-touch-icon.png"/>
 	<link rel="stylesheet" href={ "/static/css/app.css?v=" + CSSVersion }/>
 	<script src="/static/js/htmx.min.js" defer></script>
 }
@@ -28,7 +29,7 @@ templ PublicLayout(title string, description string, active string) {
 			<header class="border-b border-line">
 				<div class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5">
 					<a href="/" class="flex items-center gap-2.5 text-paper no-underline">
-						@logoMark("h-10 w-10 text-lg")
+						@logoMark("h-10 w-10")
 						<span class="font-display text-xl">My Otaku Den</span>
 					</a>
 					<nav aria-label="Main" class="flex flex-wrap items-center gap-2">
@@ -64,7 +65,7 @@ templ PublicLayout(title string, description string, active string) {
 }
 
 templ logoMark(size string) {
-	<span class={ "flex items-center justify-center rounded-[10px] bg-accent font-display text-ink", size } aria-hidden="true">OD</span>
+	<img src="/static/logo-mark.png" alt="" aria-hidden="true" class={ "shrink-0 rounded-[10px] object-cover", size }/>
 }
 
 templ navLink(href string, label string, active bool) {

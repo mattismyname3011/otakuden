@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
       title: SITE_NAME,
       description,
       url: "/",
-      images: site.heroImageFront ? [site.heroImageFront] : undefined,
+      images: [site.heroImageFront || "/static/logo.png"],
     },
   };
 }
@@ -40,6 +40,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
     "@type": "WebSite",
     name: SITE_NAME,
     url: SITE_URL + "/",
+    logo: SITE_URL + "/static/logo.png",
     sameAs: site.social.map((l) => l.url),
   };
 

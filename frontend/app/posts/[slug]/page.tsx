@@ -47,7 +47,12 @@ export default async function PostPage({ params }: { params: Params }) {
     articleSection: post.category || undefined,
     mainEntityOfPage: url,
     author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL + "/" },
-    publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL + "/" },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_NAME,
+      url: SITE_URL + "/",
+      logo: { "@type": "ImageObject", url: SITE_URL + "/static/logo.png" },
+    },
   };
   const shareText = encodeURIComponent(post.title);
   const shareUrl = encodeURIComponent(url);
@@ -78,7 +83,7 @@ export default async function PostPage({ params }: { params: Params }) {
           <h1 className="font-display text-[clamp(34px,5vw,52px)] font-normal leading-[1.1]">{post.title}</h1>
           {post.summary && <p className="text-xl leading-normal text-muted">{post.summary}</p>}
           <div className="flex items-center gap-3 text-[15px] text-faint">
-            <LogoMark className="h-10 w-10 rounded-full text-sm" />
+            <LogoMark className="h-10 w-10 rounded-full" />
             <span>
               {post.publishedAt ? <time dateTime={post.publishedAt}>{post.date}</time> : post.date} · {post.readMin}{" "}
               min read

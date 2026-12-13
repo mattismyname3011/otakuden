@@ -272,7 +272,7 @@ internal/
     stats.go              visitor tracking + statistics page
 web/
   styles/input.css        admin colours and fonts
-  static/                 built admin CSS, htmx, favicon
+  static/                 built admin CSS, htmx, logo and icons (used by both sites)
 frontend/                 the public site (Next.js, React, Tailwind)
   app/                    one folder per page: page.tsx is the page
     layout.tsx            header, footer and SEO defaults for every page
@@ -320,6 +320,7 @@ turns `.templ` files into Go, builds the CSS and builds the Next.js site by itse
 | Public header and footer | `frontend/components/SiteHeader.tsx`, `SiteFooter.tsx` |
 | Home page cards | `frontend/components/HeroCards.tsx` |
 | Admin sidebar | `internal/views/admin_layout.templ` |
+| Logo and favicon | Replace the files in `web/static/` (`logo-mark.png` in the header, `logo.png` for link previews, `favicon-32.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) and `frontend/public/favicon.ico`. Keep the same names and sizes |
 | Colours and fonts | `frontend/app/globals.css` (public site) and `web/styles/input.css` (admin), the `@theme` block in each |
 | Database queries | `internal/db/queries/*.sql`, then run sqlc (below) |
 

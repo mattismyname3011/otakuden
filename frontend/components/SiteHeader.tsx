@@ -8,7 +8,7 @@ export function SiteHeader({ site }: { site: Site }) {
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-5">
         <Link href="/" className="flex items-center gap-2.5 text-paper no-underline">
-          <LogoMark className="h-10 w-10 text-lg" />
+          <LogoMark className="h-10 w-10" />
           <span className="font-display text-xl">My Otaku Den</span>
         </Link>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-2">
