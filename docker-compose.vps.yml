@@ -1,0 +1,61 @@
+# Production Docker Compose for VPS behind an existing host Nginx + Certbot.
+# Usage:
+#   docker compose --env-file /etc/otakuden/production.env -f docker-compose.vps.yml up -d --build
+#
+# Ports are bound to 127.0.0.1 only so host Nginx handles public 80/443 & TLS:
+#   127.0.0.1:8080 -> Go backend (/admin, /api, /static, /uploads, /subscribe, /healthz)
+#   127.0.0.1:3002 -> Next.js public frontend (all other paths)
+
+name: otakuden
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: otakuden
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in /etc/otakuden/production.env}
+      POSTGRES_DB: otakuden
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U otakuden -d otakuden"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ADDR: ":8080"
+      UPLOAD_DIR: "/app/uploads"
+      DATABASE_URL: postgres://otakuden:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/otakuden?sslmode=disable
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in /etc/otakuden/production.env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@myotakuden.cloud}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TIMEZONE: ${TIMEZONE:-Asia/Jakarta}
+      TRUST_PROXY: "true"
+      SECURE_COOKIES: ${SECURE_COOKIES:-true}
+    volumes:
+      - uploads:/app/uploads
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "127.0.0.1:3002:3000"
+    environment:
+      API_URL: http://app:8080
+      SITE_URL: ${SITE_URL:-https://myotakuden.cloud}
+
+volumes:
+  pgdata:
+  uploads:
